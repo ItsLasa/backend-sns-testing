@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String
+  role      UserRole
+  password  String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  employee  Employee?
+  payments  Payment[]
+  sales     Sale[]
+  visits    Visit[]
+
+  @@map("users")
+}
+
+model Employee {
+  id         String         @id @default(cuid())
+  name       String
+  email      String         @unique
+  phone      String
+  role       UserRole
+  address    String
+  joinDate   DateTime
+  salary     Float
+  commission Float
+  target     Float
+  status     EmployeeStatus @default(active)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  userId     String         @unique
+  customers  Customer[]
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("employees")
+}
+
+model Product {
+  id           String          @id @default(cuid())
+  name         String
+  category     ProductCategory
+  sku          String          @unique
+  unit         String
+  price        Float
+  stock        Int
+  reorderLevel Int
+  description  String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  saleItems    SaleItem[]
+
+  @@map("products")
+}
+
+model Customer {
+  id                 String         @id @default(cuid())
+  shopName           String
+  ownerName          String
+  phone              String
+  email              String?
+  address            String
+  city               String
+  district           String
+  creditLimit        Float
+  outstandingBalance Float          @default(0)
+  status             CustomerStatus @default(active)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  salesmanId         String
+  salesman           Employee       @relation(fields: [salesmanId], references: [id])
+  payments           Payment[]
+  sales              Sale[]
+  visits             Visit[]
+
+  @@index([salesmanId], map: "customers_salesmanId_fkey")
+  @@map("customers")
+}
+
+model Sale {
+  id            String        @id @default(cuid())
+  invoiceNumber String        @unique
+  date          DateTime
+  subtotal      Float
+  tax           Float         @default(0)
+  discount      Float         @default(0)
+  total         Float
+  paymentStatus PaymentStatus @default(unpaid)
+  paymentMethod PaymentMethod
+  notes         String?
+  checkNumber   String?
+  checkDate     DateTime?
+  bankName      String?
+  accountHolder String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  customerId    String
+  salesmanId    String
+  payments      Payment[]
+  items         SaleItem[]
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  salesman      User          @relation(fields: [salesmanId], references: [id])
+
+  @@index([customerId], map: "sales_customerId_fkey")
+  @@index([salesmanId], map: "sales_salesmanId_fkey")
+  @@map("sales")
+}
+
+model SaleItem {
+  id        String   @id @default(cuid())
+  quantity  Int
+  price     Float
+  total     Float
+  createdAt DateTime @default(now())
+  saleId    String
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([productId], map: "sale_items_productId_fkey")
+  @@index([saleId], map: "sale_items_saleId_fkey")
+  @@map("sale_items")
+}
+
+model Payment {
+  id         String        @id @default(cuid())
+  amount     Float
+  date       DateTime      @default(now())
+  method     PaymentMethod
+  reference  String?
+  notes      String?
+  createdAt  DateTime      @default(now())
+  saleId     String
+  customerId String
+  userId     String
+  customer   Customer      @relation(fields: [customerId], references: [id])
+  sale       Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  user       User          @relation(fields: [userId], references: [id])
+
+  @@index([customerId], map: "payments_customerId_fkey")
+  @@index([saleId], map: "payments_saleId_fkey")
+  @@index([userId], map: "payments_userId_fkey")
+  @@map("payments")
+}
+
+model Visit {
+  id         String   @id @default(cuid())
+  date       DateTime
+  purpose    String
+  notes      String?
+  outcome    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  customerId String
+  salesmanId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  salesman   User     @relation(fields: [salesmanId], references: [id], onDelete: Cascade)
+
+  @@index([customerId], map: "visits_customerId_fkey")
+  @@index([salesmanId], map: "visits_salesmanId_fkey")
+  @@map("visits")
+}
+
+enum UserRole {
+  admin
+  manager
+  salesman
+}
+
+enum ProductCategory {
+  rice
+  oil
+}
+
+enum PaymentStatus {
+  paid
+  partial
+  unpaid
+}
+
+enum PaymentMethod {
+  cash
+  credit
+  bank
+  check
+}
+
+enum EmployeeStatus {
+  active
+  inactive
+}
+
+enum CustomerStatus {
+  active
+  inactive
+}
