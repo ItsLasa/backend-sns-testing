@@ -293,10 +293,4 @@ npm run lint
 npm run format
 ```
 
-## 📞 Support
 
-For support and questions, please contact the development team or create an issue in the repository.
-
-## 📄 License
-
-This project is licensed under the MIT License.
